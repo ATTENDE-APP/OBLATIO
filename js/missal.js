@@ -307,6 +307,7 @@ export function renderMass(info, mass, st, dateStr) {
   if (f.votive) {
     renderRawReadings(o, f.rb ? M.votive.rb[f.rb] : [], f);
     if (st.creed >= 0) { o.h3('信經'); o.blocks(O.creed[st.creed] || O.creed[0]); }
+    renderFaithful(o, st, f, info.L.temporal);
     return finishMass(o, f, st, info, O);
   }
   const sets = f.readingSets || [{ label: '', items: f.readings || [] }];
@@ -322,6 +323,7 @@ export function renderMass(info, mass, st, dateStr) {
     renderReading(o, sl.alts[ai]);
   });
   if (st.creed >= 0) { o.h3('信經'); o.blocks(O.creed[st.creed] || O.creed[0]); }
+  renderFaithful(o, st, f, info.L.temporal);
 
   return finishMass(o, f, st, info, O);
 }
@@ -347,6 +349,25 @@ function finishMass(o, f, st, info, O) {
   else o.blocks(con.slice(1, iD));
   o.blocks(con.slice(iD));
   return o.html();
+}
+
+// 信友禱詞舉例 (《感恩祭典》卷一 附錄四), 2026-11-30 — data M.faithful [{id,title,lines}]
+export function faithfulDefault(f, T) {
+  const ids = (M.faithful || []).map((x) => x.id);
+  const want = /追思|亡者|殯葬|週年彌撒/.test(f.title || '') ? 'dead' : (T.key === 'palm' || /^holy-/.test(T.key) || T.season === 'tri') ? 'holy'
+    : ({ adv: 'adv', xmas: 'xmas', lent: 'lent', easter: 'easter' })[T.season] || 'ot';
+  return Math.max(0, ids.indexOf(want));
+}
+function renderFaithful(o, st, f, T) {
+  const all = M.faithful || [];
+  const i = st.uni === undefined ? faithfulDefault(f, T) : st.uni;
+  if (i < 0 || !all[i]) return;
+  o.h3('信友禱詞', '舉例・' + all[i].title);
+  for (const l of all[i].lines) {
+    const m = l.match(/^(主祭|領|答)：(.*)$/);
+    if (!m) o.rub(l);
+    else o.raw(`<p class="m-p${m[1] === '答' ? ' ppl' : ''}"><span class="spk">${esc(m[1])}：</span>${inl(m[2])}</p>`);
+  }
 }
 
 function renderRawReadings(o, lines, f) {
@@ -391,6 +412,7 @@ export function optionsPanel(info, list, cur, st, dateStr) {
   ${sel('pen', '懺悔詞', [[0, '第一式（我向全能的天主）'], [1, '第二式'], [2, '第三式（求祢垂憐）']], st.pen)}
   ${sel('gloria', '光榮頌', [[1, '念'], [0, '不念']], st.gloria ? 1 : 0)}
   ${sel('creed', '信經', [[0, '尼西亞信經'], [1, '宗徒信經'], [-1, '不念']], st.creed)}
+  ${(M.faithful || []).length ? sel('uni', '信友禱詞', [...M.faithful.map((x, i) => [i, '舉例：' + x.title]), [-1, '不顯示']], st.uni === undefined ? faithfulDefault(f, T) : st.uni) : ''}
   ${sel('ep', '感恩經', Object.entries(EPS), st.ep)}
   ${sel('pf', '頌謝詞', pfOpts, st.pf, ownPf)}
   ${sel('bless', '降福', bl, st.bless)}

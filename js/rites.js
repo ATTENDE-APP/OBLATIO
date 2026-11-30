@@ -54,6 +54,7 @@ function line(b, D) {
   if (b.k === 'rub') return `<p class="rub${ACT.test(b.t) ? ' act' : ''}">${inl(b.t)}</p>`;
   if (b.k === 'note') return `<details class="b-intro"><summary>說明</summary>${b.p.map((x) => `<p>${esc(x)}</p>`).join('')}</details>`;
   if (b.k === 'read') return readInline(D, b);
+  if (b.k === 'cons') return `<p class="m-cons">${b.t.split('\n').map(inl).join('<br>')}</p>`;
   return P(spk(b.sp || ''), b.t);
 }
 const lines = (bs, D) => bs.map((b) => line(b, D)).join('');
@@ -80,8 +81,8 @@ function psalm(r) {
 function readInline(D, b) {
   const r = D.read[b.id]; if (!r) return '';
   if (r.kind === 'ps') return `<p class="rub">${esc(r.ref)}</p>` + psalm(r);
-  return `<p class="rub">${esc(r.book)}　${esc(r.ref.replace(/^[^\d]+/, ''))}</p>` + r.p.map((x, i) => P('', x + (i === r.p.length - 1 ? '　——上主的話。' : ''))).join('') +
-    (b.resp ? P('眾', b.resp) : '');
+  return `<p class="rub">${esc(r.book)}　${esc(r.ref.replace(/^[^\d]+/, ''))}</p>` + r.p.map((x, i) => P('', x + (i === r.p.length - 1 ? '　' + (b.end || '——上主的話。') : ''))).join('') +
+    (b.resp ? P(b.rsp || '眾', b.resp) : '');
 }
 function reading(D, id, label, sp) {
   const r = D.read[id]; if (!r) return '';
@@ -136,7 +137,7 @@ function eucharisticPrayer(D, st) {
 }
 
 // ---------- options ----------
-const ALTLABEL = { collect: '集禱經', offer: '獻禮經', post: '領主後經', end: '結束', vows: '許諾', ring: '祝福戒指', nuptial: '隆重祝福', final: '禮成祝福' };
+const ALTLABEL = { tw_pen: '懺悔詞', tw_consent: '同意禮', collect: '集禱經', offer: '獻禮經', post: '領主後經', end: '結束', vows: '許諾', ring: '祝福戒指', nuptial: '隆重祝福', final: '禮成祝福' };
 function defaults(r) {
   const o = r.opts || {}, d = {};
   for (const [k, v] of Object.entries(o)) if (Array.isArray(v)) d[k] = v[0];
@@ -175,7 +176,7 @@ function panel(D, r, st) {
     `<option value="${esc(String(v))}"${String(v) === String(val) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   const o = r.opts || {}, out = [];
   const altSel = (k) => { if (Array.isArray(o[k]) && o[k].length > 1 && D.alt[k]) out.push(sel(k, ALTLABEL[k] || k, o[k].map((i) => [i, D.alt[k][i].label]), st[k])); };
-  altSel('collect');
+  altSel('collect'); altSel('tw_pen'); altSel('tw_consent');
   if (o.readings) {
     out.push(sel('ot', '讀經一', D.rd.ot.map((i) => [i, optLabel(D, i)]), st.ot), sel('ps', '答唱詠', D.rd.ps.map((i) => [i, D.read[i].ref]), st.ps),
       sel('nt', '讀經二', D.rd.nt.map((i) => [i, optLabel(D, i)]), st.nt), sel('acc', '福音前歡呼', D.rd.acc.map((i) => [i, D.acc[i].ref + '　' + D.acc[i].t.slice(0, 10) + '…']), st.acc),
@@ -226,7 +227,7 @@ function renderSacrament() {
     `<div class="b-sticky"><div class="b-where"><span class="b-here">${esc(r.title)}</span><span class="b-pz"><button data-b="pz" data-d="-1" aria-label="字體較小">A−</button><button data-b="pz" data-d="1" aria-label="字體較大">A＋</button></span><button class="b-pres" data-b="presider" aria-pressed="false">主禮模式</button></div>` +
     (steps.length > 1 ? `<nav class="b-steps" aria-label="禮儀步驟">${steps.map((s) => `<button data-step-go="${esc(s)}">${esc(s)}</button>`).join('')}</nav>` : '') + '</div>' +
     `<div class="mass b-rite" data-rid="r-${r.id}">${html}</div>` +
-    `<div class="notes b-src"><p>${esc(r.src || '')}</p><p>${esc(D.src || '')}</p></div>`;
+    `<div class="notes b-src"><p>${esc(r.src || '')}</p>${r.soloSrc ? '' : `<p>${esc(D.src || '')}</p>`}</div>`;
 }
 export function renderRites() {
   const v = store.get('rview', '');
