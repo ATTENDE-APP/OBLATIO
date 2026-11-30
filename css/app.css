@@ -1,5 +1,6 @@
 :root {
-  --bg: #ffffff; --paper: #f8f6f3; --ink: #222; --muted: #77706a; --red: #a3241c; --line: #e6e1da; --chip: #f2eee9; --accent: #1f3a68;
+  /* 日間 (default): light sepia, chosen by Fr. Gervais 30 Nov 2026 (tone B) */
+  --bg: #f9f3e7; --paper: #f2e9d8; --ink: #2e261d; --muted: #7f705e; --red: #a3241c; --line: #e6d9c1; --chip: #ede2cd; --accent: #1f3a68; --surface: #fffcf5;
   --fs: 19px;
   --font: "SeptiesMing", "Noto Serif TC", "Songti TC", "PMingLiU", "Noto Serif CJK TC", serif;
   font-family: var(--font);
@@ -7,10 +8,11 @@
 :root[data-font="hei"] { --font: "SeptiesHei", "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif; }
 :root[data-font="kai"] { --font: "SeptiesKai", "Kaiti TC", "DFKai-SB", "BiauKai", serif; }
 :root[data-font="sys"] { --font: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif; }
-:root[data-theme="sepia"] { --bg: #f3ead8; --paper: #f8f0df; --ink: #3b2f22; --muted: #82725d; --line: #e0d2b6; --chip: #eadcc1; }
-:root[data-theme="dark"] { --bg: #151312; --paper: #1c1a18; --ink: #e9e3da; --muted: #9a9087; --red: #e0826f; --line: #34302c; --chip: #2a2623; --accent: #8fa9d9; }
+:root[data-theme="white"] { --bg: #ffffff; --paper: #f8f6f3; --ink: #222; --muted: #77706a; --line: #e6e1da; --chip: #f2eee9; --surface: #fff; }
+:root[data-theme="sepia"] { --bg: #f3ead8; --paper: #f8f0df; --ink: #3b2f22; --muted: #82725d; --line: #e0d2b6; --chip: #eadcc1; --surface: #fbf5e8; }
+:root[data-theme="dark"] { --bg: #151312; --paper: #1c1a18; --ink: #e9e3da; --muted: #9a9087; --red: #e0826f; --line: #34302c; --chip: #2a2623; --accent: #8fa9d9; --surface: #1c1a18; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) { --bg: #151312; --paper: #1c1a18; --ink: #e9e3da; --muted: #9a9087; --red: #e0826f; --line: #34302c; --chip: #2a2623; --accent: #8fa9d9; }
+  :root:not([data-theme]) { --bg: #151312; --paper: #1c1a18; --ink: #e9e3da; --muted: #9a9087; --red: #e0826f; --line: #34302c; --chip: #2a2623; --accent: #8fa9d9; --surface: #1c1a18; }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -28,7 +30,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 .celebs { max-width: 760px; margin: 0 auto; padding: 10px 18px 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 14px; line-height: 1.4; }
 .celebs .day { width: 100%; color: var(--muted); font-size: 13px; }
-.chip { border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 4px 11px; text-align: left; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 4px 11px; text-align: left; }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .chip small { opacity: .75; margin-left: 4px; }
 
@@ -120,9 +122,15 @@ section.bio { margin: 1.4em 0 1.2em; }
 .nowelcome #welcome { display: none; }
 
 /* ---------- 禮書切換 ＋ 彌撒 ---------- */
-.books { display: flex; max-width: 760px; margin: 0 auto; padding: 4px 8px 2px; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-.books button { flex: 1; font-size: 14px; padding: 3px 6px; border-radius: 14px; color: var(--muted); white-space: nowrap; border: 1px solid transparent; }
-.books button[aria-selected="true"] { color: var(--accent); border-color: var(--accent); font-weight: 700; }
+.books { display: flex; max-width: 760px; margin: 0 auto; padding: 6px 8px 8px; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.books button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 17px; padding: 7px 8px; border-radius: 12px;
+  color: var(--muted); white-space: nowrap; border: 1px solid var(--line); background: var(--surface); }
+.books button[aria-selected="true"] { color: #fff; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+.books .bk-ic { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.books .bk-ic.bk-wide { width: 1.56em; }
+@media (max-width: 380px) { .books button { font-size: 15px; gap: 4px; padding: 6px 5px; } }
+:root[data-theme="dark"] .books button[aria-selected="true"] { color: #151312; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .books button[aria-selected="true"] { color: #151312; } }
 .bar.nodate #prev, .bar.nodate #next, .bar.nodate .datebtn, .bar.nodate #today { visibility: hidden; }
 h1.mtitle { font-size: 1.05em; color: var(--red); margin: .3em 0 .5em; }
 .mpanel { font-size: 15px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 0 0 1em; }

@@ -333,7 +333,6 @@ export function renderIndexResults(q = '') {
     }
   }
   if (!any) out.push(`<p class="empty">找不到相符的祝福。</p>`);
-  out.push(`<div class="notes b-src"><p>中國主教團禮儀委員會編譯《祝福禮典》（1984年拉丁文版）。只保留書中印出全文的讀經；其他僅列出章節的讀經選項已刪去。用語已按香港教區習慣（阿們等）。「補編」各項不屬原書。</p></div>`);
   return out.join('');
 }
 

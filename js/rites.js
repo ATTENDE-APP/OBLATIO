@@ -209,8 +209,7 @@ function panel(D, r, st) {
 function renderIndex() {
   return `<h1 class="mtitle">聖事禮典</h1><div class="b-grid">${SACRAMENTS.map((s) => s.id && R[s.id]
     ? `<div class="b-card"><a href="#" class="b-main" data-sac="${s.id}"><span class="b-tt">${esc(R[s.id].title)}</span>${R[s.id].rites.length > 1 ? `<span class="b-cnt">${R[s.id].rites.length} 式</span>` : ''}<span class="b-arr" aria-hidden="true">›</span></a></div>`
-    : `<div class="b-card r-soon"><div class="b-main"><span class="b-tt">${esc(s.name || s.id)}</span><small>籌備中</small></div></div>`).join('')}</div>
-  <div class="notes b-src"><p>經文取自香港教區禮儀委員會。在彌撒中舉行的禮儀，常用部分取自香港《彌撒經書》彌撒常規。</p></div>`;
+    : `<div class="b-card r-soon"><div class="b-main"><span class="b-tt">${esc(s.name || s.id)}</span><small>籌備中</small></div></div>`).join('')}</div>`;
 }
 function currentRite(D) { return D.rites.find((x) => x.id === store.get('rrite.' + SAC, SAC === 'marriage' ? store.get('rrite', '') : '')) || D.rites[0]; }
 function renderSacrament() {
