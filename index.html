@@ -36,10 +36,7 @@
 </header>
 <section id="mday" class="mday" aria-label="彌撒日期">
   <div class="mdate">
-    <button id="prev" class="ic" aria-label="前一天">‹</button>
-    <label class="datebtn"><span id="dateLabel"></span><input id="datePick" type="date" aria-label="選擇日期"></label>
-    <button id="next" class="ic" aria-label="後一天">›</button>
-    <button id="today" class="txt">今天</button>
+    <button id="dateBtn" class="datebtn" aria-haspopup="dialog" aria-label="打開月曆"><span id="dateLabel"></span></button>
   </div>
   <div id="celebs" class="celebs"></div>
 </section>
@@ -63,6 +60,14 @@
     <p class="about">授權方式：<br>・個人及堂區非牟利使用：免費、無限期使用<br>・再製、轉售、修改後散布：不得，除非另行書面授權</p>
     </div>
     <button id="closeSettings" class="pill wide">完成</button>
+  </div>
+</div>
+<div id="month" class="sheet" role="dialog" aria-modal="true" aria-labelledby="monthTitle" hidden>
+  <div class="sheet-in month-in">
+    <div class="mhead"><button id="mPrev" class="ic" aria-label="上一個月">‹</button><label class="mmtitle"><span id="monthTitle" tabindex="-1"></span><input id="datePick" type="date" aria-label="跳到其他日期"></label><button id="mNext" class="ic" aria-label="下一個月">›</button></div>
+    <div id="monthGrid" class="mgrid" role="group" aria-label="本月日子"></div>
+    <p class="mlegend"><span class="mdot" aria-hidden="true"></span>當日可選自由紀念　<span class="mbar" aria-hidden="true"></span>禮儀顏色</p>
+    <div class="mfoot"><button id="mToday" class="pill mtoday">今天</button><button id="mClose" class="pill">關閉</button></div>
   </div>
 </div>
 <div id="update" class="update" hidden><button id="updateBtn">有新版本 — 按此更新</button></div>

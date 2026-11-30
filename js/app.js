@@ -5,7 +5,7 @@ import { loadBlessings, findRite as blessFindRite, findChapter as blessFindChapt
 import { loadRites, renderRites, bindRites, setStore as ritesStore } from './rites.js';
 import { loadMissal, missalLoaded, massesFor, defaults as massDefaults, renderMass as massHtml, optionsPanel } from './missal.js';
 
-const APP_VERSION = 'v53';   // keep in step with VERSION in sw.js
+const APP_VERSION = 'v54';   // keep in step with VERSION in sw.js
 const $ = (s) => document.querySelector(s);
 const store = { get(k, d) { try { const v = localStorage.getItem('oblatio.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('oblatio.' + k, JSON.stringify(v)); } catch {} } };
@@ -72,7 +72,6 @@ function render() {
   if (!info.choices.some((c) => c.id === (S.choice[S.date] || ''))) S.choice[S.date] = '';
   const [y, m, d] = S.date.split('-').map(Number);
   $('#dateLabel').textContent = `${y}年${m}月${d}日`;
-  $('#today').hidden = S.date === hkToday();
   $('#datePick').value = S.date;
   $('#books').innerHTML = BOOKS.map((b) => `<button role="tab" data-b="${b.id}" aria-selected="${b.id === S.book}"><svg class="bk-ic${b.id === 'b' ? ' bk-wide' : ''}" viewBox="${b.id === 'b' ? '0 0 30 24' : '0 0 24 24'}" aria-hidden="true">${ICON[b.id]}</svg><span>${b.name}</span></button>`).join('');
   $('#books').querySelectorAll('button').forEach((b) => b.onclick = () => { S.book = b.dataset.b; store.set('book', S.book); render(); window.scrollTo(0, 0); });
@@ -174,6 +173,79 @@ function retext(e, re, to) {
 
 function shift(n) { const d = fromIso(S.date); S.date = iso(new Date(d.getTime() + n * 864e5)); render(); window.scrollTo(0, 0); }
 
+// ---------- v54: month calendar (same as SEMPER): tap the date to open the whole month ----------
+const validDate = (d) => /^\d{4}-\d\d-\d\d$/.test(d || '') && !isNaN(Date.parse(d + 'T00:00:00Z'));
+const sheetOpener = new Map();
+function openSheet(el, focusEl, opener = document.activeElement) {
+  sheetOpener.set(el, opener); el.hidden = false;
+  if (!el.dataset.bound) {
+    el.dataset.bound = '1';
+    el.addEventListener('click', (e) => { if (e.target === el) closeSheet(el); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeSheet(el); } });
+  }
+  (focusEl || el).focus();
+}
+function closeSheet(el, refocus = true) { el.hidden = true; const o = sheetOpener.get(el); sheetOpener.delete(el); if (refocus && o && o.isConnected) o.focus(); }
+// liturgical colour of a day — w white, r red, g green, v violet, p rose (copied from SEMPER)
+function colourOf(info, choiceId) {
+  const L = info.L, T = L.temporal;
+  const sel = info.choices.find((c) => c.id === choiceId && c.kind === 'optional');
+  const p = sel || L.primary;
+  if (p.source === 'temporal' || p.source === 'movable') {
+    if (['palm', 'goodfriday', 'pentecost'].includes(T.key)) return 'r';
+    if (T.key === 'adv3-0' || T.key === 'lent4-0') return 'p';
+    if (p.source === 'movable' || T.rank || T.key === 'holy-4') return 'w';
+    if (T.season === 'adv' || T.season === 'lent' || T.season === 'tri') return 'v';
+    return T.season === 'ot' ? 'g' : 'w';
+  }
+  if (p.rank === 'allsouls') return 'v';
+  const cs = Array.isArray(p.common) ? p.common.join() : (p.common || '');
+  if (/殉道/.test(cs)) return 'r';
+  if (/殉道|十字聖架|聖神/.test(p.title) || (/宗徒|聖史/.test(p.title) && !/若望宗徒|若望聖史|宗座|歸化|聖母/.test(p.title))) return 'r';
+  return 'w';
+}
+let mCur = [2026, 1];
+function openMonth(opener) {
+  const [y, m] = S.date.split('-').map(Number); mCur = [y, m];
+  renderMonth(); openSheet($('#month'), $('#monthGrid').querySelector('.sel') || $('#monthTitle'), opener);
+}
+function renderMonth() {
+  const [y, m] = mCur;
+  $('#monthTitle').textContent = `${y}年${m}月`;
+  const startDow = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const today = hkToday();
+  let html = '日一二三四五六'.split('').map((x, i) => `<div class="mh${i ? '' : ' sun'}" aria-hidden="true">${x}</div>`).join('');
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+  for (let d = 1; d <= days; d++) {
+    const date = `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    let info; try { info = dayInfo(date); } catch { html += '<div></div>'; continue; }
+    const cur = S.choice[date] || '';
+    const sel = info.choices.find((c) => c.id === cur) || info.choices[0];
+    const opt = info.choices.length > 1;
+    const dow = (startDow + d - 1) % 7;
+    html += `<button data-d="${date}" class="${date === S.date ? 'sel' : ''}${date === today ? ' today' : ''}${dow === 0 ? ' sun' : ''}" style="--c:var(--lc-${colourOf(info, cur)})" aria-label="${m}月${d}日 ${esc(sel.title)}${opt ? '（可選自由紀念）' : ''}"${date === S.date ? ' aria-current="date"' : ''}><span class="dn">${d}</span><span class="lcbar"></span>${opt ? '<span class="dot"></span>' : '<span class="nodot"></span>'}</button>`;
+  }
+  $('#monthGrid').innerHTML = html;
+  $('#datePick').value = S.date;
+  $('#monthGrid').querySelectorAll('button[data-d]').forEach((b) => b.onclick = () => { goDate(b.dataset.d); });
+  zh($('#month'));
+}
+function goDate(date) {
+  if (!validDate(date)) return;
+  S.date = date; closeSheet($('#month'), false); render(); window.scrollTo(0, 0); $('#dateBtn').focus();
+}
+function initMonth() {
+  const step = (n) => { let [y, m] = mCur; m += n; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } if (y < 100 || y > 9998) return; mCur = [y, m]; renderMonth(); };
+  $('#mPrev').onclick = () => step(-1);
+  $('#mNext').onclick = () => step(1);
+  $('#mToday').onclick = () => goDate(hkToday());
+  $('#mClose').onclick = () => closeSheet($('#month'));
+  $('#datePick').onchange = (e) => { if (validDate(e.target.value)) goDate(e.target.value); };
+  let x0 = null;   // swipe left/right to change month
+  $('#monthGrid').addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  $('#monthGrid').addEventListener('touchend', (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 60) step(dx < 0 ? 1 : -1); });
+}
+
 function applyPrefs() {
   const root = document.documentElement;
   root.style.setProperty('--fs', store.get('fs', 19) + 'px');
@@ -198,10 +270,8 @@ function renderCalendars() {
 async function main() {
   parseHash();
   applyPrefs();
-  $('#prev').onclick = () => shift(-1);
-  $('#next').onclick = () => shift(1);
-  $('#today').onclick = () => { S.date = hkToday(); render(); };
-  $('#datePick').onchange = (e) => { if (e.target.value) { S.date = e.target.value; render(); } };
+  $('#dateBtn').onclick = (e) => openMonth(e.currentTarget);
+  initMonth();
   $('#menuBtn').onclick = () => { $('#settings').hidden = false; };
   $('#closeSettings').onclick = () => { $('#settings').hidden = true; };
   $('#settings').onclick = (e) => { if (e.target.id === 'settings') $('#settings').hidden = true; };
@@ -210,7 +280,7 @@ async function main() {
   document.querySelectorAll('[data-font]').forEach((b) => b.onclick = () => { store.set('font', b.dataset.font); applyPrefs(); });
   $('#showWelcome').onchange = (e) => { store.set('skipWelcome', !e.target.checked); };
   $('#rubrics').onchange = (e) => { store.set('rubrics', e.target.checked); applyPrefs(); };
-  document.addEventListener('keydown', (e) => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (S.book !== 'm' || document.body.classList.contains('presider')) return; if (e.key === 'ArrowLeft') shift(-1); if (e.key === 'ArrowRight') shift(1); });
+  document.addEventListener('keydown', (e) => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (S.book !== 'm' || document.body.classList.contains('presider') || !$('#month').hidden) return; if (e.key === 'ArrowLeft') shift(-1); if (e.key === 'ArrowRight') shift(1); });
   window.addEventListener('hashchange', () => { parseHash(); render(); });
   document.querySelectorAll('[data-script]').forEach((b) => b.onclick = async () => {
     const was = store.get('script', 't'); store.set('script', b.dataset.script); applyPrefs();

@@ -304,6 +304,36 @@ body.presider .b-steps button { font-size: 14px; padding: 6px 13px; }
 .mday { max-width: 760px; margin: 10px auto 0; padding: 0 10px; }
 .mdate { display: flex; align-items: center; gap: 4px; background: var(--chip); border-radius: 14px; padding: 2px 4px; font-size: 17px; }
 .mdate .datebtn { flex: 1; }
-.mdate #today[hidden] { display: none; }
 .mday .celebs { padding: 10px 8px 0; }
 body.presider .mday { display: none !important; }
+
+/* v54: date button opens the month calendar (same as SEMPER) — no day arrows */
+:root { --lc-w: #c9a646; --lc-r: #b3261e; --lc-g: #2f7d3a; --lc-v: #6b3fa0; --lc-p: #d0789a; }
+:root[data-theme="dark"] { --lc-w: #d9bc63; --lc-r: #e0675c; --lc-g: #5fae68; --lc-v: #a27ad6; --lc-p: #e596b5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --lc-w: #d9bc63; --lc-r: #e0675c; --lc-g: #5fae68; --lc-v: #a27ad6; --lc-p: #e596b5; } }
+button.datebtn { font: inherit; font-weight: 600; color: var(--ink); min-height: 44px; border-radius: 12px; padding: 0 6px; }
+button.datebtn:active { background: var(--bg); }
+#dateLabel::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 7px; border-right: 1.6px solid var(--muted); border-bottom: 1.6px solid var(--muted); transform: translateY(-3px) rotate(45deg); }
+.month-in { font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif; }
+.mhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.mmtitle { position: relative; flex: 1; text-align: center; font-size: 18px; font-weight: 700; color: var(--ink); min-height: 44px; display: grid; place-items: center; border-radius: 12px; }
+.mmtitle:active { background: var(--chip); }
+#monthTitle:focus { outline: none; }
+.mmtitle input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.mgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; touch-action: pan-y; }
+.mgrid .mh { text-align: center; font-size: 12px; color: var(--muted); padding: 4px 0; }
+.mgrid .mh.sun, .mgrid button.sun .dn { color: var(--red); }
+.mgrid button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 5px; border-radius: 10px; min-height: 52px; font-size: 16px; }
+.mgrid button:active { background: var(--chip); }
+.mgrid .dn { line-height: 1.2; font-variant-numeric: tabular-nums; }
+.mgrid .lcbar { width: 62%; height: 4px; border-radius: 2px; background: var(--c); }
+.mgrid .dot, .mgrid .nodot { width: 5px; height: 5px; border-radius: 50%; }
+.mgrid .dot { background: var(--ink); opacity: .55; }
+.mgrid button.today .dn { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.mgrid button.sel { background: var(--chip); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.mlegend { font-size: 12px; color: var(--muted); margin: 10px 0 2px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.mlegend .mdot { width: 5px; height: 5px; border-radius: 50%; background: var(--ink); opacity: .55; display: inline-block; }
+.mlegend .mbar { width: 16px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--lc-g) 25%, var(--lc-v) 25% 50%, var(--lc-w) 50% 75%, var(--lc-r) 75%); display: inline-block; margin-left: 6px; }
+.mfoot { display: flex; justify-content: space-between; margin-top: 10px; }
+.mfoot .pill { min-width: 6em; }
+.mtoday { color: var(--red); font-weight: 700; }
