@@ -1,11 +1,11 @@
 // 獻禮 OBLATIO — 彌撒・聖事禮典・祝福禮典 (companion to 常頌 SEMPER, which keeps the Liturgy of the Hours)
 import { loadCalendar, dayInfo, setCalendar, calendarList, currentCalendar } from './liturgy.js';
 import { fromIso, iso, WD } from './calendar.js';
-import { loadBlessings, findRite as blessFindRite, findChapter as blessFindChapter, renderIndex as blessIndex, renderChapter as blessChapter, renderRite as blessRite, chapterTarget as blessTarget, bindBlessings, setStore as blessStore } from './blessings.js';
+import { loadBlessings, findRite as blessFindRite, findChapter as blessFindChapter, renderIndex as blessIndex, renderIndexResults as blessIndexResults, renderChapter as blessChapter, renderRite as blessRite, chapterTarget as blessTarget, bindBlessings, setStore as blessStore } from './blessings.js';
 import { loadRites, renderRites, bindRites, setStore as ritesStore } from './rites.js';
 import { loadMissal, missalLoaded, massesFor, defaults as massDefaults, renderMass as massHtml, optionsPanel } from './missal.js';
 
-const APP_VERSION = 'v40';   // keep in step with VERSION in sw.js
+const APP_VERSION = 'v44';   // keep in step with VERSION in sw.js
 const $ = (s) => document.querySelector(s);
 const store = { get(k, d) { try { const v = localStorage.getItem('oblatio.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('oblatio.' + k, JSON.stringify(v)); } catch {} } };
@@ -94,7 +94,13 @@ async function renderBook(book, info) {
     };
     bindBlessings(el, { open, rerender: () => render() });
     const q = el.querySelector('[data-b="search"]');
-    if (q) q.oninput = () => { S.bq = q.value; const pos = q.selectionStart; render(); const q2 = $('#office [data-b="search"]'); if (q2) { q2.focus(); q2.setSelectionRange(pos, pos); } };
+    if (q) {
+      // Update only the results list, never the input itself: re-creating the input broke
+      // Chinese input methods (composition was cut off at every keystroke).
+      const upd = () => { S.bq = q.value; const res = el.querySelector('.b-results'); if (res) { res.innerHTML = blessIndexResults(S.bq); bindBlessings(res, { open, rerender: () => render() }); finish(res); } };
+      q.addEventListener('input', (e) => { if (!e.isComposing) upd(); });
+      q.addEventListener('compositionend', upd);
+    }
     finish(el); return;
   }
   if (book === 'r') {

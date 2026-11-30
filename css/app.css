@@ -278,3 +278,13 @@ body.presider .b-steps button { font-size: 14px; padding: 6px 13px; }
   font-size: 15px; padding: 9px 18px; border-radius: 20px; white-space: nowrap; transition: opacity .5s; pointer-events: none; }
 .p-hint.out { opacity: 0; }
 @media print { .b-sticky { display: none !important; } }
+
+/* 祝福禮典 search hits in the text (v43) */
+.b-hits { display: flex; flex-direction: column; gap: 6px; padding: 0 14px 10px calc(14px + 1.8em + 12px); font-size: 13px; }
+.b-hit { display: block; color: inherit; text-decoration: none; border-left: 2px solid var(--accent); padding: 2px 0 2px 8px; }
+.b-hit-t { display: block; color: var(--accent); font-weight: 600; }
+.b-hit-t small { font-weight: 400; opacity: .7; margin-left: .6em; }
+.b-hit-s { display: block; opacity: .85; line-height: 1.5; }
+.b-hit mark, mark.b-find { background: #f3d77a; color: #000; border-radius: 2px; padding: 0 1px; }
+.b-hit-more { opacity: .7; }
+.b-subgroup { font-size: 13px; font-weight: 400; opacity: .7; margin: 10px 0 6px; }

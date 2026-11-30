@@ -306,8 +306,7 @@ export function renderMass(info, mass, st, dateStr) {
   o.sec('聖道禮儀');
   if (f.votive) {
     renderRawReadings(o, f.rb ? M.votive.rb[f.rb] : [], f);
-    o.h3('講道'); if (st.creed >= 0) { o.h3('信經'); o.blocks(O.creed[st.creed] || O.creed[0]); }
-    o.h3('信友禱文'); o.rub('（主祭邀請、意向及結束禱詞由團體按需要編寫）', SUP);
+    if (st.creed >= 0) { o.h3('信經'); o.blocks(O.creed[st.creed] || O.creed[0]); }
     return finishMass(o, f, st, info, O);
   }
   const sets = f.readingSets || [{ label: '', items: f.readings || [] }];
@@ -322,9 +321,7 @@ export function renderMass(info, mass, st, dateStr) {
     if (sl.alts.length > 1) o.raw(`<div class="tabs">${sl.alts.map((a, j) => `<button class="pill" data-m="alt:${si}:${j}" aria-pressed="${j === ai}">${esc(sl.kind + (a.form ? '・' + a.form : '・' + '一二三四五六'[j]))}</button>`).join('')}</div>`);
     renderReading(o, sl.alts[ai]);
   });
-  o.h3('講道');
   if (st.creed >= 0) { o.h3('信經'); o.blocks(O.creed[st.creed] || O.creed[0]); }
-  o.h3('信友禱文'); o.rub('（主祭邀請、意向及結束禱詞由團體按需要編寫）', SUP);
 
   return finishMass(o, f, st, info, O);
 }
