@@ -131,7 +131,6 @@ section.bio { margin: 1.4em 0 1.2em; }
 @media (max-width: 380px) { .books button { font-size: 15px; gap: 4px; padding: 6px 5px; } }
 :root[data-theme="dark"] .books button[aria-selected="true"] { color: #151312; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) .books button[aria-selected="true"] { color: #151312; } }
-.bar.nodate #prev, .bar.nodate #next, .bar.nodate .datebtn, .bar.nodate #today { visibility: hidden; }
 h1.mtitle { font-size: 1.05em; color: var(--red); margin: .3em 0 .5em; }
 .mpanel { font-size: 15px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 0 0 1em; }
 .mopts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 6px 10px; margin-top: 6px; }
@@ -296,3 +295,15 @@ body.presider .b-steps button { font-size: 14px; padding: 6px 13px; }
 .b-hit mark, mark.b-find { background: #f3d77a; color: #000; border-radius: 2px; padding: 0 1px; }
 .b-hit-more { opacity: .7; }
 .b-subgroup { font-size: 13px; font-weight: 400; opacity: .7; margin: 10px 0 6px; }
+
+/* v53: header = app name + settings, then the three books; the date lives in the Mass only */
+.bar { justify-content: space-between; padding: 4px 8px 0 18px; }
+.brand { font-weight: 700; font-size: 18px; letter-spacing: .06em; color: var(--accent); }
+.brand small { font-size: 12px; letter-spacing: .14em; color: var(--muted); font-weight: 600; margin-left: 4px; }
+.mday[hidden] { display: none; }
+.mday { max-width: 760px; margin: 10px auto 0; padding: 0 10px; }
+.mdate { display: flex; align-items: center; gap: 4px; background: var(--chip); border-radius: 14px; padding: 2px 4px; font-size: 17px; }
+.mdate .datebtn { flex: 1; }
+.mdate #today[hidden] { display: none; }
+.mday .celebs { padding: 10px 8px 0; }
+body.presider .mday { display: none !important; }

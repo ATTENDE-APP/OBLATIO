@@ -5,7 +5,7 @@ import { loadBlessings, findRite as blessFindRite, findChapter as blessFindChapt
 import { loadRites, renderRites, bindRites, setStore as ritesStore } from './rites.js';
 import { loadMissal, missalLoaded, massesFor, defaults as massDefaults, renderMass as massHtml, optionsPanel } from './missal.js';
 
-const APP_VERSION = 'v52';   // keep in step with VERSION in sw.js
+const APP_VERSION = 'v53';   // keep in step with VERSION in sw.js
 const $ = (s) => document.querySelector(s);
 const store = { get(k, d) { try { const v = localStorage.getItem('oblatio.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('oblatio.' + k, JSON.stringify(v)); } catch {} } };
@@ -27,7 +27,8 @@ function parseHash() {
 }
 function setHash() {
   const c = S.choice[S.date];
-  history.replaceState(null, '', `#/${S.date}/${S.book}${c ? '?c=' + c : ''}`);
+  // v53: the date belongs to the Mass only — 聖事禮典／祝福禮典 have no date in the URL
+  history.replaceState(null, '', S.book === 'm' ? `#/${S.date}/m${c ? '?c=' + c : ''}` : `#/${S.book}`);
 }
 
 // ---------- 繁體 / 簡體 ----------
@@ -71,12 +72,12 @@ function render() {
   if (!info.choices.some((c) => c.id === (S.choice[S.date] || ''))) S.choice[S.date] = '';
   const [y, m, d] = S.date.split('-').map(Number);
   $('#dateLabel').textContent = `${y}年${m}月${d}日`;
+  $('#today').hidden = S.date === hkToday();
   $('#datePick').value = S.date;
   $('#books').innerHTML = BOOKS.map((b) => `<button role="tab" data-b="${b.id}" aria-selected="${b.id === S.book}"><svg class="bk-ic${b.id === 'b' ? ' bk-wide' : ''}" viewBox="${b.id === 'b' ? '0 0 30 24' : '0 0 24 24'}" aria-hidden="true">${ICON[b.id]}</svg><span>${b.name}</span></button>`).join('');
   $('#books').querySelectorAll('button').forEach((b) => b.onclick = () => { S.book = b.dataset.b; store.set('book', S.book); render(); window.scrollTo(0, 0); });
   const dated = S.book === 'm';
-  $('#celebs').style.display = dated ? '' : 'none';
-  $('.bar').classList.toggle('nodate', !dated);
+  $('#mday').hidden = !dated;   // v53: date + celebration shown only with the Mass
   if (dated) renderCelebs(info);
   setHash();
   document.documentElement.style.setProperty('--toph', $('.top').offsetHeight + 'px');

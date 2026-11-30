@@ -29,15 +29,20 @@
 </div>
 <header class="top">
   <div class="bar">
-    <button id="prev" class="ic" aria-label="前一天">‹</button>
-    <label class="datebtn"><span id="dateLabel"></span><input id="datePick" type="date" aria-label="選擇日期"></label>
-    <button id="next" class="ic" aria-label="後一天">›</button>
-    <button id="today" class="txt">今天</button>
+    <span class="brand">獻禮 <small>OBLATIO</small></span>
     <button id="menuBtn" class="ic" aria-label="設定"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/><circle cx="8" cy="6" r="2.4" fill="var(--bg, #fff)"/><circle cx="16" cy="12" r="2.4" fill="var(--bg, #fff)"/><circle cx="8" cy="18" r="2.4" fill="var(--bg, #fff)"/></svg></button>
   </div>
   <nav id="books" class="books" role="tablist" aria-label="禮書"></nav>
 </header>
-<div id="celebs" class="celebs"></div>
+<section id="mday" class="mday" aria-label="彌撒日期">
+  <div class="mdate">
+    <button id="prev" class="ic" aria-label="前一天">‹</button>
+    <label class="datebtn"><span id="dateLabel"></span><input id="datePick" type="date" aria-label="選擇日期"></label>
+    <button id="next" class="ic" aria-label="後一天">›</button>
+    <button id="today" class="txt">今天</button>
+  </div>
+  <div id="celebs" class="celebs"></div>
+</section>
 <main id="office" class="office" aria-live="polite"><p class="loading">載入中…</p></main>
 <div id="settings" class="sheet" hidden>
   <div class="sheet-in">
