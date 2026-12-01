@@ -1,6 +1,8 @@
 // 彌撒 — Mass builder for OBLATIO.
 // Picks the day's Mass from the liturgical calendar (via liturgy.js dayInfo) and assembles
 // the Order of Mass with the chosen texts into one continuous text, from the entrance antiphon to the dismissal.
+// Since v57 (2026-12-01) the Order of Mass, prefaces and Eucharistic Prayers I–IV are those of the Taiwan 感恩祭典 (vol. 1, 1982),
+// with their rubrics; the propers and readings stay HK (DLC). EP V a–d are the HK texts. ordo_hk is kept for 聖事禮典.
 import { WD } from './calendar.js';
 
 let M = null;
@@ -97,33 +99,38 @@ export function massesFor(info, choiceId) {
 const PF = () => M.ordo.prefaces;
 function pfIndex(rx) { return PF().findIndex((p) => rx.test(p.title)); }
 function pfAll(rx) { return PF().map((p, i) => [p, i]).filter(([p]) => rx.test(p.title)).map(([, i]) => i); }
+// preface titles of the Taiwan 感恩祭典 (2026-12-01): a formulary's preface name (HK propers) → the common prefaces it means
+const TW_COMMON = /^(宗徒|童貞榮福瑪利亞|榮福瑪利亞|貞女及會士|天使|牧者聖人|聖人通用|殉道聖人|四旬期)頌謝詞|逾越奧蹟|母親身分/;
 const PF_RULES = [
+  [/逾越奧蹟/, /^復活期頌謝詞（一）/], [/母親身分/, /^聖母頌謝詞（一）/],
   [/將臨期.*（一）/, /^將臨期頌謝詞（一）/], [/將臨期.*（二）/, /^將臨期頌謝詞（二）/], [/將臨/, /^將臨期/],
-  [/主顯/, /^主顯節/], [/聖誕|耶誕/, /^(聖誕期|耶誕節)頌謝詞/],
+  [/主顯/, /^主顯節/], [/聖誕|耶誕/, /^聖誕節頌謝詞/],
   [/四旬期.*（一）/, /^四旬期頌謝詞（一）/], [/四旬期.*（二）/, /^四旬期頌謝詞（二）/], [/四旬期.*（三）/, /^四旬期頌謝詞（三）/], [/四旬期.*（四）/, /^四旬期頌謝詞（四）/], [/四旬/, /^四旬期/],
-  [/受難/, /^主受難/], [/十字/, /^聖十字架/], [/升天/, /^升天節/], [/五旬節/, /^五旬節/], [/聖神/, /^聖神/], [/復活/, /^復活/],
-  [/聖三/, /^聖三/], [/聖體/, /^聖體/], [/聖心/, /^耶穌聖心/], [/君王/, /^耶穌君王/], [/聖母|瑪利亞/, /^聖母/], [/若瑟/, /^聖若瑟/],
-  [/天使/, /^天使/], [/宗徒/, /^宗徒/], [/殉道/, /^殉道者/], [/牧者/, /^牧者/], [/貞女|會士/, /^貞女及會士/], [/聖人/, /^聖人通用/],
-  [/追思|亡者/, /^追思亡者/], [/常年(期)?主日|常年期頌謝詞/, /^常年期頌謝詞/], [/常年|平日|通用/, /^(平日通用|常年期)/], [/合一/, /^常年期頌謝詞（八）/],
+  [/受難.*（二）/, /^主受難頌謝詞（二）/], [/十字/, /^聖十字架/], [/受難/, /^主受難/], [/升天.*（二）/, /^基督升天頌謝詞（二）/], [/升天/, /^基督升天/],
+  [/復活期.*（([一二三四五])）/, /^復活期/], [/復活/, /^復活期/],
+  [/聖體.*（二）/, /^聖體頌謝詞（二）/], [/聖體/, /^聖體/], [/聖心/, /^耶穌聖心/], [/五旬節/, /^五旬節主日/], [/^聖神頌謝詞|聖神降臨/, /^聖神頌謝詞/], [/重陽/, /^重陽節/], [/君王/, /^耶穌君王/], [/^聖三|至聖聖三/, /^聖三節/],
+  [/聖母.*（三）|教會之母/, /^聖母頌謝詞（三）/], [/聖母.*（二）/, /^聖母頌謝詞（二）/], [/聖母|瑪利亞/, /^聖母/], [/若瑟/, /^聖若瑟/],
+  [/天使/, /^天使/], [/宗徒.*（二）/, /^宗徒頌謝詞（二）/], [/宗徒/, /^宗徒/], [/殉道/, /^殉道聖人/], [/牧者/, /^牧者聖人/], [/貞女|會士/, /^貞女及會士/], [/聖人/, /^聖人通用/],
+  [/追思|亡者/, /^追思亡者/], [/常年(期)?主日|常年期頌謝詞/, /^常年主日/], [/常年|平日|通用/, /^(通用|常年主日)/], [/合一/, /^常年主日頌謝詞（八）/],
 ];
 function seasonPrefaces(T, f, dateStr) {
   const s = T.season, k = T.key;
   if (s === 'adv') return pfAll(Number(dateStr.slice(8)) >= 17 && dateStr.slice(5, 7) === '12' ? /^將臨期頌謝詞（二）/ : /^將臨期/);
   if (k === 'epiphany') return pfAll(/^主顯節/);
-  if (s === 'xmas') return pfAll(/^(聖誕期|耶誕節)頌謝詞/);
+  if (s === 'xmas') return pfAll(/^聖誕節頌謝詞/);
   if (/^holy-|^palm/.test(k) || (s === 'lent' && T.week === 5)) return [...pfAll(/^主受難/), ...pfAll(/^四旬期/)];
   if (s === 'lent') return pfAll(/^四旬期/);
-  if (k === 'ascension' || (s === 'easter' && T.week >= 6 && T.key !== 'pentecost')) return [...pfAll(/^升天節/), ...pfAll(/^復活/)];
-  if (s === 'easter') return pfAll(/^復活/);
-  if (T.wd === 0) { const all = pfAll(/^常年期頌謝詞/); const n = ((T.week || 1) - 1) % all.length; return [...all.slice(n), ...all.slice(0, n)]; }
-  return [...pfAll(/^平日通用/), ...pfAll(/^常年期頌謝詞/)];
+  if (k === 'ascension' || (s === 'easter' && T.week >= 6 && T.key !== 'pentecost')) return [...pfAll(/^基督升天/), ...pfAll(/^復活期/)];
+  if (s === 'easter') return pfAll(/^復活期/);
+  if (T.wd === 0) { const all = pfAll(/^常年主日頌謝詞/); const n = ((T.week || 1) - 1) % all.length; return [...all.slice(n), ...all.slice(0, n)]; }
+  return [...pfAll(/^通用頌謝詞/), ...pfAll(/^常年主日頌謝詞/)];
 }
 function saintPrefaces(title) {
   const r = [];
   if (/聖母|瑪利亞/.test(title)) r.push(...pfAll(/^聖母/));
   if (/宗徒/.test(title)) r.push(...pfAll(/^宗徒/));
-  if (/殉道/.test(title)) r.push(...pfAll(/^殉道者/));
-  if (/主教|司鐸|教宗|執事/.test(title)) r.push(...pfAll(/^牧者/));
+  if (/殉道/.test(title)) r.push(...pfAll(/^殉道聖人/));
+  if (/主教|司鐸|教宗|執事/.test(title)) r.push(...pfAll(/^牧者聖人/));
   if (/貞女|會士|院長|修女|隱修/.test(title)) r.push(...pfAll(/^貞女及會士/));
   if (/若瑟/.test(title)) r.push(...pfAll(/^聖若瑟/));
   if (/天使|彌額爾|加俾額爾|辣法耳/.test(title)) r.push(...pfAll(/^天使/));
@@ -133,19 +140,21 @@ function saintPrefaces(title) {
 /** preface candidates: proper text first ('p'), then by the formulary's preface name, the saint, the season */
 export function prefaceChoices(f, T, dateStr) {
   const c = [];
-  if (f.preface && f.preface.lines && f.preface.lines.length) c.push('p');
   const name = f.preface ? f.preface.name : '';
-  const genericOT = /^(當用)?常年期(主日)?頌謝詞$/.test(name) && T.season === 'ot';
+  // a printed preface that is one of the common prefaces (HK text) gives way to the Taiwan common preface
+  const common = TW_COMMON.test(name);
+  if (f.preface && f.preface.lines && f.preface.lines.length && !common) c.push('p');
+  const genericOT = /^(當用)?常年期(主日)?頌謝詞$|^常年主日頌謝詞$/.test(name) && T.season === 'ot';
   if (name && !genericOT) for (const [a, b] of PF_RULES) if (a.test(name)) {
-    let l = pfAll(b); const n = name.match(/（([一二三四五六七八])）/);
+    let l = pfAll(b); const n = name.match(/（([一二三四五六七八])(?:）|$)/);
     if (n) { const i = l.findIndex((x) => M.ordo.prefaces[x].title.includes('（' + n[1] + '）')); if (i > 0) l = [l[i], ...l.slice(0, i), ...l.slice(i + 1)]; }
     c.push(...l); break;
   }
   if (f.memorial || /聖|殉道/.test(f.title || '') && !f.preface) c.push(...saintPrefaces(f.title || ''));
   if (/追思|亡者|殯葬|週年彌撒/.test(f.title || '')) c.unshift(...pfAll(/^追思亡者/));
   if (f.votive && /聖母/.test(f.title || '')) c.push(...pfAll(/^聖母/));
-  if (f.votive && /殉道/.test(f.title || '')) c.push(...pfAll(/^殉道者/));
-  if (f.votive && /牧者|教宗|主教|司鐸|傳教|開教/.test(f.title || '')) c.push(...pfAll(/^牧者/));
+  if (f.votive && /殉道/.test(f.title || '')) c.push(...pfAll(/^殉道聖人/));
+  if (f.votive && /牧者|教宗|主教|司鐸|傳教|開教/.test(f.title || '')) c.push(...pfAll(/^牧者聖人/));
   if (f.votive && /貞女|會士|聖人|聖婦|聖師|教育|慈善/.test(f.title || '')) c.push(...pfAll(/^(聖人通用|貞女及會士)/));
   c.push(...seasonPrefaces(T, f, dateStr));
   return [...new Set(c)];
@@ -171,8 +180,8 @@ export function defaults(info, mass, dateStr) {
   const bl = blessingChoices(f, T);
   const blessing = bl[0].id === 'p' ? 'p' : big && (f.solemn || T.wd === 0) ? (T.season === 'easter' && bl.find((b) => b.id === 'e1') ? 'e1' : 'o' + (((T.week || 1) - 1) % 6)) : 'simple';
   const dead = /追思|亡者|殯葬|週年彌撒/.test(f.title || '');
-  if (f.votive) return { greet: 0, pen: 0, gloria: false, creed: -1, pf: pf === undefined ? 0 : pf, ep: dead ? 'III' : 'II', dead, bless: dead ? (bl.find((b) => /追思亡者/.test(b.label)) || { id: 'simple' }).id : 'simple', rs: 0, alt: {}, ack: 0 };
-  return { greet: 0, pen: 0, gloria, creed: creed ? 0 : -1, pf: pf === undefined ? 0 : pf, ep: big ? 'III' : 'II', dead, bless: blessing, rs: 0, alt: {}, ack: 0 };
+  if (f.votive) return { greet: 0, pen: 0, gloria: false, creed: -1, pf: pf === undefined ? 0 : pf, ep: dead ? 'III' : 'II', dead, bless: dead ? (bl.find((b) => /追思亡者/.test(b.label)) || { id: 'simple' }).id : 'simple', rs: 0, alt: {}, ack: 0, np: 0, acc: -1 };
+  return { greet: 0, pen: 0, gloria, creed: creed ? 0 : -1, pf: pf === undefined ? 0 : pf, ep: big ? 'III' : 'II', dead, bless: blessing, rs: 0, alt: {}, ack: 0, np: 0, acc: -1 };
 }
 
 // ---------- rendering ----------
@@ -191,7 +200,7 @@ class Out {
     const parts = []; let last = 0, cur = sp;
     x.replace(SPK, (m, who, off) => { if (off > 0) parts.push([cur, x.slice(last, off)]); else if (!cur) cur = who; cur = who; last = off + m.length; return m; });
     parts.push([cur, x.slice(last)]);
-    for (const [w, t0] of parts) { const t = t0.trim(); if (t) this.h.push(`<p class="m-p ${cls}${PEOPLE.test(w) ? ' ppl' : ''}">${w ? `<span class="spk">${esc(w)}：</span>` : ''}${inl(t)}</p>`); }
+    for (const [w0, t0] of parts) { const w = (this.map && this.map[w0]) || w0; const t = t0.trim(); if (t) this.h.push(`<p class="m-p ${cls}${PEOPLE.test(w) ? ' ppl' : ''}">${w ? `<span class="spk">${esc(w)}：</span>` : ''}${inl(t)}</p>`); }
   }
   blocks(bs) {
     for (const b of bs) {
@@ -220,93 +229,137 @@ function readingSlots(items, L) {
   }
   return slots;
 }
-function renderReading(o, it) {
+// the dialogues around the readings come from the 彌撒常規 (ordo.word / ordo.np.word)
+function wordSlice(st, from, to) {
+  const W = (st.np ? M.ordo.np.word : M.ordo.word) || [];
+  const i = W.findIndex((b) => from.test(b.x)), j = W.findIndex((b, k) => k >= i && to.test(b.x));
+  return i < 0 ? [] : W.slice(i, j < 0 ? W.length : j + 1);
+}
+function renderReading(o, it, st = {}) {
   const ref = (it.lines.find((l) => /^恭讀/.test(l)) || '').split(/[　\s]+/).pop();
-  if (it.kind === '福音') {
+  const gospel = it.kind === '福音';
+  if (gospel) {
     const book = (it.lines.find((l) => /^恭讀/.test(l)) || '恭讀聖福音').replace(/[　\s]+[\d:,，\-–、 ]+.*$/, '').replace(/[　\s].*$/, '');
     o.h3(it.head, ref, '福音');
-    o.say('執事或主祭', '願主與你們同在。', SUP); o.say('信友', '也與你的心靈同在。', SUP);
-    o.say('執事或主祭', book + '。', SUP); o.say('信友', '主，願祢受讚美。', SUP);
+    const pre = st.np ? wordSlice(st, /^主祭鞠躬/, /^主，願光榮歸於祢/) : wordSlice(st, /^主祭可添香/, /^主，願光榮歸於祢/);
+    o.blocks(pre.map((b) => (/^恭讀聖（/.test(b.x) ? { ...b, x: book + '。' } : b)));
   } else o.h3(it.head.replace(/^(答唱詠)[　\s]*/, '$1　'));
-  // "——上主的話" is set at the end of the reading's last line; the dialogue and （默想片刻） are not shown
-  const lines = [];
-  for (const l of it.lines) {
-    if (/^（默想片刻）$/.test(l)) continue;
-    if (/^——上主的話/.test(l)) { if (lines.length) lines[lines.length - 1] += '　——上主的話'; continue; }
-    lines.push(l);
-  }
+  const lines = it.lines.filter((l) => !/^（默想片刻）$/.test(l) && !/^——上主的話/.test(l));
   for (const l of lines) {
     if (/^（.*）$/.test(l)) o.rub(l);
     else if (/^【答】/.test(l)) o.say('答', l.replace(/^【答】[：:]?\s*/, ''));
     else if (/^(領|眾)[：:]/.test(l)) o.raw(`<p class="m-p"><span class="spk">${l[0]}：</span>${inl(l.slice(2).replace(/【答】$/, '')).trim()}${/【答】$/.test(l) ? ' <span class="ri">【答】</span>' : ''}</p>`);
-    else if (/^恭讀/.test(l)) { if (it.kind !== '福音') o.rub(l); }
+    else if (/^恭讀/.test(l)) { if (!gospel) o.rub(l); }
     else o.say('', l);
   }
   if (it.short_ref) o.rub('短式：' + it.short_ref);
+  if (gospel) o.blocks(st.np ? wordSlice(st, /^讀福音後/, /^基督，我們讚美祢/) : wordSlice(st, /^執事或主祭，可向福音經書奉香/, /改過遷善/).filter((b) => !/奉香/.test(b.x)));
+  else if (/^讀經/.test(it.kind) && !st.np) o.blocks(wordSlice(st, /^以上是天主的聖言/, /^感謝天主/));
 }
 
+// ---------- the Eucharistic Prayer — Taiwan 感恩祭典 (2026-12-01) ----------
+// ordo.eucharistic_prayers.I–IV: blocks with optional tag — 'pf' (EP II/IV own preface), 'communicantes' / 'hanc' (EP I ordinary),
+// seasonal 'xmas' 'epiphany' 'easter' 'ascension' 'pentecost' ('sunday' EP II only), 'hanc-easter', 'acc' (memorial acclamation),
+// 'dead' / 'living' (EP II, III). Va–Vd are the HK texts (own dialogue and preface).
+function seasonTag(T, ep) {
+  if (/^(xmas|oct\d+|mary-mother)$/.test(T.key)) return 'xmas';
+  if (T.key === 'epiphany') return 'epiphany';
+  if (/^(easter|holysat)$|^east1-/.test(T.key) || T.key === 'east2-0') return 'easter';
+  if (T.key === 'ascension') return 'ascension';
+  if (T.key === 'pentecost') return 'pentecost';
+  if (ep === 'II' && T.wd === 0) return 'sunday';
+  return null;
+}
+const SEASON_TAGS = ['xmas', 'epiphany', 'easter', 'ascension', 'pentecost', 'sunday'];
+function accBlocks(o, ep, st) {
+  const own = ep.filter((b) => b.tag === 'acc');
+  const i = st.acc === undefined ? -1 : +st.acc;
+  if (i < 0 || !M.ordo.acclamations[i]) return o.blocks(own);
+  o.blocks(own.map((b) => (b.sp === '信友' ? { ...b, x: M.ordo.acclamations[i] } : b)));
+}
 function epBody(o, st, f, info) {
   const E = M.ordo.eucharistic_prayers, ep = E[st.ep], T = info.L.temporal;
-  const dlg = E.II.slice(2, 5), sanctus = E.II.slice(6, 8);
-  const ownPf = ['IV', 'Va', 'Vb', 'Vc', 'Vd'].includes(st.ep);
   const pfBlocks = () => {
-    if (st.pf === 'p') { o.h3('頌謝詞（本日專用）'); f.preface.lines.forEach((l, i) => o.say(i === 0 ? '主祭' : '', l)); }
-    else if (st.pf === 'ep2' && st.ep === 'II') { blocksOf(E.II.slice(5, 6)); }
-    else { const p = M.ordo.prefaces[st.pf] || M.ordo.prefaces[0]; o.h3(p.title.replace(/（適用.*?）/, '')); o.blocks(p.body); }
+    if (st.pf === 'p') { o.h3('頌謝詞', '本日專用'); f.preface.lines.forEach((l, i) => o.say(i === 0 ? '主祭' : '', l)); }
+    else if (st.pf === 'ep2' && st.ep === 'II') { o.h3('頌謝詞', '感恩經第二式專用'); o.blocks(ep.filter((b) => b.tag === 'pf')); }
+    else { const p = M.ordo.prefaces[st.pf] || M.ordo.prefaces[0]; o.h3(p.title, p.sub); o.blocks(p.body.filter((b) => b.t !== 'r').map((b, i) => (i === 0 ? { ...b, sp: '主祭' } : b))); }
   };
-  const blocksOf = (b) => o.blocks(b);
-  const easterOct = /^(easter|east1-|holysat)$|^east1-/.test(T.key) || T.key === 'east2-0';
-  const SEAS = { '耶誕節及八日內': /^(xmas|oct\d+|mary-mother)$/.test(T.key), '主顯節': T.key === 'epiphany', '復活夜及八日內': easterOct, '耶穌升天節': T.key === 'ascension', '五旬節主日': T.key === 'pentecost' };
-  if (st.ep === 'I' || st.ep === 'III') {
-    o.h3('頌謝詞'); o.blocks(dlg); pfBlocks(); o.h3('歡呼歌'); o.blocks(sanctus.slice(1));
-    let skip = false, seasonalUsed = false; const body = [];
-    for (const b of ep.slice(1)) {
-      if (b.t === 'h') {
-        const s = Object.keys(SEAS).find((k) => b.x.startsWith(k));
-        if (s) skip = !SEAS[s]; else if (b.x !== '主祭一人祈求' && !/^可由/.test(b.x)) skip = false;
-        if (s && SEAS[s]) seasonalUsed = true;
-        if (b.x === '紀念諸聖' || b.x === '求主收納祭獻') skip = false;
+  if (/^V/.test(st.ep)) { o.blocks(ep.slice(1)); return; }        // HK 感恩經第五式: own dialogue and preface
+  o.blocks(M.ordo.dialogue.filter((b) => b.t !== 'r' || /^感恩經開始/.test(b.x)));
+  if (st.ep === 'IV') { o.h3('頌謝詞', '感恩經第四式專用'); o.blocks(ep.filter((b) => b.tag === 'pf')); } else pfBlocks();
+  o.h3('歡呼歌'); o.blocks(M.ordo.sanctus.filter((b) => b.t !== 'r'));
+  const sea = seasonTag(T, st.ep), dead = !!st.dead && (st.ep === 'II' || st.ep === 'III');
+  const comm = ep.find((b) => b.tag === 'communicantes' && b.t === 's');
+  const tail = comm ? comm.x.slice(comm.x.indexOf('※') + 1) : '';
+  let accDone = false;
+  for (let i = 0; i < ep.length; i++) {
+    const b = ep[i], t = b.tag;
+    if (t === 'pf') continue;
+    if (t === 'acc') { if (!accDone) { accBlocks(o, ep, st); accDone = true; } continue; }
+    if (t === 'dead' && !dead) continue;
+    if (t === 'living' && dead) continue;
+    if (st.ep === 'I') {
+      if (t === 'communicantes') { if (sea) continue; if (b.t === 'r') o.rub(b.x.replace(/（聖誕周.*?見下）/, '')); else o.say(b.sp || '', b.x.replace('※', '')); continue; }
+      if (SEASON_TAGS.includes(t)) {
+        if (t !== sea) continue;
+        if (b.t === 'r') { o.rub('紀念諸聖・' + b.x.replace(/[：:]$/, '')); continue; }
+        o.say(b.sp || '主祭', b.x.replace(/（接以上※）$|，?（接以上※）/, '，' + tail).replace('，，', '，')); continue;
       }
-      if (/^追思彌撒內可用/.test(b.x)) skip = !st.dead;
-      if (b.t === 'h' && b.x === '讚頌詞') skip = false;
-      if (!skip) body.push(b);
+      if (t === 'hanc' && sea === 'easter') continue;
+      if (t === 'hanc-easter' && sea !== 'easter') continue;
+      if (t === 'hanc' && b.t === 'r') { o.rub('主祭伸手念：'); continue; }
     }
-    // EP I: when a proper Communicantes / Hanc igitur is in force, drop the ordinary one
-    if (st.ep === 'I' && seasonalUsed) {
-      const drop = (head) => { const a = body.findIndex((b) => b.t === 'h' && b.x === head); if (a < 0) return; let e = a + 1; while (e < body.length && !(body[e].t === 'h' && !/^(主祭一人祈求|可由)/.test(body[e].x))) e++; body.splice(a + 1, e - a - 1); };
-      drop('紀念諸聖'); if (easterOct) drop('求主收納祭獻');
+    if (st.ep === 'II') {
+      if (b.t === 'r' && /^特殊禮儀日/.test(b.x)) continue;
+      if (SEASON_TAGS.includes(t)) {
+        if (t !== sea || b.t === 'r') continue;
+        // the insert takes the place of 「因此，我們懇求祢」 at the epiclesis (or stands before it: 主日)
+        const k = ep.findIndex((x, j) => j > i && x.t === 's' && /^因此，我們懇求祢派遣聖神/.test(x.x));
+        if (/懇求祢，$/.test(b.x) && k > 0) { st._epi = b.x + ep[k].x.replace(/^因此，我們懇求祢/, ''); }
+        else o.say('主祭', b.x);
+        continue;
+      }
+      if (b.t === 's' && /^因此，我們懇求祢派遣聖神/.test(b.x) && st._epi) { o.say('主祭', st._epi); delete st._epi; continue; }
     }
-    if (st.ep === 'III' && st.dead) { const i = body.findIndex((b) => /^（伸手）求你恩准我們已亡的弟兄姐妹/.test(b.x)); if (i >= 0) body.splice(i, 2); }
-    o.blocks(body);
-  } else if (st.ep === 'II') {
-    o.blocks(ep.slice(1, 5)); if (st.pf === 'ep2') o.blocks(ep.slice(5, 6)); else pfBlocks(); o.blocks(ep.slice(6));
-  } else {
-    if (!ownPf) pfBlocks();
-    o.blocks(ep.slice(1));
+    if (b.t === 'r' && /^（?追思彌撒/.test(b.x) && !dead && t !== 'living') continue;
+    if (t === 'living' && b.t === 'r') continue;
+    o.blocks([b]);
   }
 }
 
 /** 禱詞中的小字：「或」「或（國難時）」「（為教宗）」 */
 const isRub = (l) => l === '或' || /^或（.*）$/.test(l) || /^（[^）]{1,16}）$/.test(l);
 const firstSay = (L) => L.findIndex((l) => !isRub(l));
+// The Order of Mass is the Taiwan 感恩祭典 (vol. 1, 1982), with its rubrics (Fr. Gervais, 2026-12-01). st.np: 無信友參與的彌撒規程.
+const NP_SPK = { 信友: '輔祭', 全體: '主祭、輔祭', 讀經員: '輔祭', '主祭（執事）': '主祭', '執事（主祭）': '主祭', 執事或主祭: '主祭' };
+const part = (O, st, k) => (st.np && O.np && O.np[k] ? O.np[k] : O[k]);
+const pick = (list, i) => list[i] || list[0];
+function speech(o, lines, first = '主祭') { arr(lines).forEach((l, i) => (isRub(l) ? o.rub(l) : o.say(i === firstSay(arr(lines)) ? first : '', l))); }
 export function renderMass(info, mass, st, dateStr) {
   const f = mass.f, T = info.L.temporal, O = M.ordo, o = new Out();
+  if (st.np) o.map = NP_SPK;
   if (f.special) return renderSpecial(f);
   const notes = [...(f.sub || []).filter((x) => x.length < 80), ...(f.saintNote || [])];
   if (notes.length) o.raw(`<div class="notes">${notes.map((n) => `<p>${esc(n)}</p>`).join('')}</div>`);
   o.sec('進堂式');
-  if (f.entrance && f.entrance.length) { o.h3('進堂詠'); f.entrance.forEach((l) => (/^（.*）$/.test(l) || l === '或' ? o.rub(l) : o.say('', l))); }
-  o.blocks(O.sign); o.h3('致候詞'); o.blocks(O.greeting[st.greet] || O.greeting[0]);
-  o.h3('懺悔詞'); o.blocks(O.penitential[st.pen] || O.penitential[0]);
-  if (st.pen !== 2) { o.h3('上主，求祢垂憐'); o.blocks(O.kyrie.slice(1)); }
-  if (st.gloria) { o.h3('光榮頌'); o.blocks(O.gloria.filter((b) => !/^按禮規/.test(b.x))); }
-  o.h3('集禱經'); o.say('主祭', '請大家祈禱。（合掌）'); o.rub('全體默禱片刻。主祭伸手誦念集禱經：');
-  arr(f.collect).forEach((l, i) => (isRub(l) ? o.rub(l) : o.say(i === firstSay(arr(f.collect)) ? '主祭' : '', l)));
+  const sign = part(O, st, 'sign'), iG = sign.findIndex((b) => /^主祭面向/.test(b.x));
+  const ant = () => { if (f.entrance && f.entrance.length) { o.h3('進堂詠'); f.entrance.forEach((l) => (/^（.*）$/.test(l) || l === '或' ? o.rub(l) : o.say('', l))); } };
+  const signBody = sign.slice(0, iG < 0 ? sign.length : iG);
+  if (st.np) o.blocks(signBody);
+  else { o.blocks(signBody.slice(0, 1)); ant(); o.blocks(signBody.slice(1)); }
+  o.h3('致候詞'); if (iG >= 0) o.blocks(sign.slice(iG)); o.blocks(pick(part(O, st, 'greeting'), st.greet));
+  o.h3('懺悔詞'); o.blocks(part(O, st, 'penitential')[st.pen] || O.penitential[st.pen] || O.penitential[0]);   // 第三式（一）–（七）: same for 無信友參與 (speakers mapped)
+  if (st.np) { const ky = O.np.kyrie; o.blocks(ky.slice(0, 1)); ant(); if (st.pen < 2) { o.h3('求主垂憐經'); o.blocks(ky.slice(1).filter((b) => b.t !== 'r')); } }
+  else if (st.pen < 2) { o.h3('求主垂憐經'); o.blocks(O.kyrie.filter((b) => b.t !== 'r')); }
+  if (st.gloria) { o.h3('光榮頌'); o.blocks(O.gloria.filter((b) => b.t !== 'r')); }
+  o.h3('集禱經'); o.blocks(part(O, st, 'collect').filter((b) => b.t === 'r' || /請大家祈禱/.test(b.x)).filter((b) => !/^[一二三]、/.test(b.x)).map((b) => (b.t === 'r' ? { ...b, x: b.x.replace(/……（用長結語詞）/, '：') } : b)));
+  speech(o, f.collect);
 
   o.sec('聖道禮儀');
   if (f.votive) {
     renderRawReadings(o, f.rb ? M.votive.rb[f.rb] : [], f);
-    if (st.creed >= 0) { o.h3('信經'); o.blocks(O.creed[st.creed] || O.creed[0]); }
+    o.rub('講道（主日及法定應守之慶節應講道，其他有教友參與彌撒中也最好作簡短講道）');
+    if (st.creed >= 0) { o.h3('信經'); o.blocks(pick(O.creed, st.creed)); }
     renderFaithful(o, st, f, info.L.temporal);
     return finishMass(o, f, st, info, O);
   }
@@ -320,9 +373,10 @@ export function renderMass(info, mass, st, dateStr) {
   slots.forEach((sl, si) => {
     const ai = Math.min((st.alt || {})[si] || 0, sl.alts.length - 1);
     if (sl.alts.length > 1) o.raw(`<div class="tabs">${sl.alts.map((a, j) => `<button class="pill" data-m="alt:${si}:${j}" aria-pressed="${j === ai}">${esc(sl.kind + (a.form ? '・' + a.form : '・' + '一二三四五六'[j]))}</button>`).join('')}</div>`);
-    renderReading(o, sl.alts[ai]);
+    renderReading(o, sl.alts[ai], st);
   });
-  if (st.creed >= 0) { o.h3('信經'); o.blocks(O.creed[st.creed] || O.creed[0]); }
+  if (!st.np) o.rub('講道（主日及法定應守之慶節應講道，其他有教友參與彌撒中也最好作簡短講道）');
+  if (st.creed >= 0) { o.h3('信經'); o.blocks(pick(O.creed, st.creed)); }
   renderFaithful(o, st, f, info.L.temporal);
 
   return finishMass(o, f, st, info, O);
@@ -330,24 +384,30 @@ export function renderMass(info, mass, st, dateStr) {
 
 function finishMass(o, f, st, info, O) {
   o.sec('聖祭禮儀');
-  o.blocks(O.offertory);
-  o.h3('獻禮經'); arr(f.offerings).forEach((l, i) => (isRub(l) ? o.rub(l) : o.say(i === firstSay(arr(f.offerings)) ? '主祭' : '', l)));
+  o.blocks(part(O, st, 'offertory'));
+  o.h3('獻禮經'); o.rub(st.np ? '主祭伸手念「獻禮經」：' : '主祭伸手念「獻禮經」：');
+  speech(o, f.offerings);
   o.sec(EPS[st.ep], '感恩經');
   epBody(o, st, f, info);
   o.sec('領主禮');
-  const com = O.communion_rite;
-  o.blocks(com.slice(1));
+  const com = part(O, st, 'communion'), iA = com.findIndex((b) => /開始唱“領主詠”|念領主詠/.test(b.x));
+  o.blocks(iA >= 0 ? com.slice(0, iA + 1) : com);
   if (f.communion && f.communion.length) { o.h3('領主詠'); f.communion.forEach((l) => (/^（.*）$/.test(l) || l === '或' ? o.rub(l) : o.say('', l))); }
-  o.h3('領主後經'); o.say('主祭', '請大家祈禱。'); arr(f.postcommunion).forEach((l, i) => (isRub(l) ? o.rub(l) : o.say(i === firstSay(arr(f.postcommunion)) ? '主祭' : '', l)));
+  if (iA >= 0) o.blocks(com.slice(iA + 1));
+  const pc = part(O, st, 'postcommunion');
+  o.h3('領主後經'); o.blocks(pc.filter((b) => !/阿們/.test(b.x)).map((b) => (b.t === 'r' ? { ...b, x: b.x.replace(/……（用短結語詞）/, '：') } : b)));
+  speech(o, f.postcommunion);
 
   o.sec('禮成式');
-  const con = O.concluding, iD = con.findIndex((b) => b.t === 'h' && b.x === '遣散');
+  const con = part(O, st, 'concluding');
   const bl = st.bless;
   const BSRC = { o: M.blessings.ot, e: M.blessings.easter, t: M.blessings.tw || [], q: M.over || [] };
   const bobj = bl === 'p' ? { title: '隆重祝福', lines: f.blessing } : bl && BSRC[bl[0]] ? BSRC[bl[0]][+bl.slice(1)] : null;
+  const iB = con.findIndex((b) => b.tag === 'bless');
+  o.blocks(con.slice(0, iB));
   if (bobj) { o.h3(bobj.title); bobj.lines.forEach((l) => (/^（.*）$/.test(l) ? o.rub(l) : o.say('', l))); }
-  else o.blocks(con.slice(1, iD));
-  o.blocks(con.slice(iD));
+  else o.blocks(con.filter((b) => b.tag === 'bless' && !(b.t === 'r' && /取代/.test(b.x))));
+  o.blocks(con.slice(iB).filter((b) => b.tag !== 'bless'));
   return o.html();
 }
 
@@ -400,23 +460,25 @@ export function optionsPanel(info, list, cur, st, dateStr) {
   if (f.special) return `<div class="mpanel">${massSel(list, cur)}</div>`;
   const pfc = prefaceChoices(f, T, dateStr);
   const pfOpts = [];
-  for (const c of pfc) pfOpts.push([c, c === 'p' ? '本日專用頌謝詞' : M.ordo.prefaces[c].title.replace(/（適用.*?）/, '')]);
+  for (const c of pfc) pfOpts.push([c, c === 'p' ? '本日專用頌謝詞' : M.ordo.prefaces[c].title]);
   if (st.ep === 'II') pfOpts.unshift(['ep2', '感恩經第二式專用頌謝詞']);
   pfOpts.push(['', '──────────']);
-  M.ordo.prefaces.forEach((p, i) => { if (!pfc.includes(i)) pfOpts.push([i, p.title.replace(/（適用.*?）/, '')]); });
+  M.ordo.prefaces.forEach((p, i) => { if (!pfc.includes(i)) pfOpts.push([i, p.title]); });
   const ownPf = ['IV', 'Va', 'Vb', 'Vc', 'Vd'].includes(st.ep);
   const bl = blessingChoices(f, T).map((b) => [b.id, b.label]);
   return `<details class="mpanel" data-m="panel"${st.closed ? '' : ' open'}><summary>彌撒選項　<small>${esc(EPS[st.ep])}・${esc(pfOpts.find(([v]) => String(v) === String(st.pf))?.[1]?.replace(/（.*$/, '') || '')}</small></summary>${massSel(list, cur)}
   <div class="mopts">
   ${sel('greet', '致候詞', [[0, '第一式'], [1, '第二式'], [2, '第三式']], st.greet)}
-  ${sel('pen', '懺悔詞', [[0, '第一式（我向全能的天主）'], [1, '第二式'], [2, '第三式（求祢垂憐）']], st.pen)}
+  ${sel('pen', '懺悔詞', [[0, '第一式（我向全能的天主）'], [1, '第二式'], [2, '第三式（求祢垂憐）'], ...M.ordo.penitential.slice(3).map((_, i) => [i + 3, '第三式（' + '一二三四五六七八九'[i] + '）'])], st.pen)}
   ${sel('gloria', '光榮頌', [[1, '念'], [0, '不念']], st.gloria ? 1 : 0)}
   ${sel('creed', '信經', [[0, '尼西亞信經'], [1, '宗徒信經'], [-1, '不念']], st.creed)}
   ${(M.faithful || []).length ? sel('uni', '信友禱詞', [...M.faithful.map((x, i) => [i, '舉例：' + x.title]), [-1, '不顯示']], st.uni === undefined ? faithfulDefault(f, T) : st.uni) : ''}
   ${sel('ep', '感恩經', Object.entries(EPS), st.ep)}
   ${sel('pf', '頌謝詞', pfOpts, st.pf, ownPf)}
   ${sel('bless', '降福', bl, st.bless)}
-  ${st.ep === 'III' ? sel('dead', '為亡者', [[0, '否'], [1, '是（追思彌撒經文）']], st.dead ? 1 : 0) : ''}
+  ${st.ep === 'II' || st.ep === 'III' ? sel('dead', '為亡者', [[0, '否'], [1, '是（追思彌撒經文）']], st.dead ? 1 : 0) : ''}
+  ${/^V/.test(st.ep) ? '' : sel('acc', '祝聖後歡呼', [[-1, '本式所印'], ...M.ordo.acclamations.map((a, i) => [i, '（' + '一二三'[i] + '）' + a.slice(0, 12) + '…'])], st.acc === undefined ? -1 : st.acc)}
+  ${sel('np', '彌撒規程', [[0, '有信友參與'], [1, '無信友參與（輔祭）']], st.np ? 1 : 0)}
   </div>
   <div class="mbtns"><button class="pill" data-m="reset">恢復預設</button><button class="pill" data-m="print">列印</button></div></details>`;
 }

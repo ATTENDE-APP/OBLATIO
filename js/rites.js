@@ -1,8 +1,9 @@
 // 聖事禮典 — sacramental rites for OBLATIO (data/rites.json: build/rites/build_marriage.py + build_more.py).
 // v1 (9 Nov 2026): 婚姻聖事; v2: 殯葬禮, 病人傅油聖事, 修和聖事 — Hong Kong Liturgy Commission texts.
 // One rite per screen: an options panel (rite, names, readings, prayers), the sticky step bar and presider mode of 祝福禮典;
-// in the Masses (婚姻聖事感恩祭, 殯葬彌撒) the common parts come from the Missal's 彌撒常規 (missal.json ordo).
+// in the Masses (婚姻聖事感恩祭, 殯葬彌撒) the common parts come from the HK 彌撒常規 (missal.json ordo_hk; the Missal itself uses the Taiwan ordo since v57).
 import { loadMissal } from './missal.js';
+const HKO = () => M.ordo_hk || M.ordo;
 import { bindBlessings } from './blessings.js';
 
 let R = null, M = null;
@@ -102,7 +103,7 @@ function readings(D, st) {
 
 // ---------- Eucharistic Prayer: the wedding or the funeral Mass ----------
 const EPN = { I: '感恩經第一式', II: '感恩經第二式', III: '感恩經第三式' };
-function deadPrefaces() { return M.ordo.prefaces.map((p, i) => [p, i]).filter(([p]) => /^追思亡者/.test(p.title)); }
+function deadPrefaces() { return HKO().prefaces.map((p, i) => [p, i]).filter(([p]) => /^追思亡者/.test(p.title)); }
 function prefaceOf(D, st) {
   if (D.ep === 'funeral') {
     const all = deadPrefaces(), k = Math.min(+String(st.pf || 'd0').slice(1) || 0, all.length - 1), p = all[k][0];
@@ -112,7 +113,7 @@ function prefaceOf(D, st) {
   return `<h3 class="m-h">${esc(pf.label)}</h3>` + pf.p.map((x, i) => P(i ? '' : '主祭', x)).join('');
 }
 function eucharisticPrayer(D, st) {
-  const E = M.ordo.eucharistic_prayers, dead = D.ep === 'funeral';
+  const E = HKO().eucharistic_prayers, dead = D.ep === 'funeral';
   let h = `<h2 class="m-sec" data-step="感恩經">${EPN[st.ep] || EPN.II}</h2>`;
   h += ob(E.II.slice(1, 5)) + prefaceOf(D, st) + ob(E.II.slice(6, 8));
   if (st.ep === 'I') {
@@ -149,7 +150,7 @@ function defaults(r) {
 const stateOf = (r) => ({ ...defaults(r), ...(store.get('ropt.' + r.id, null) || {}) });
 
 function slot(D, s, st) {
-  const O = M.ordo;
+  const O = HKO();
   switch (s) {
     case 'ordo:sign': return ob(O.sign);
     case 'ordo:greet': return ob(O.greeting[0]);
